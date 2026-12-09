@@ -948,6 +948,9 @@ const INSTALLATION_REMOTE_BASE_BUFFER_DAYS = 1;
 const INSTALLATION_REMOTE_PANEL_BUFFER_BLOCK = 16;
 const INSTALLATION_REMOTE_DISTANCE_BUFFER_THRESHOLD_KM = 1200;
 const INSTALLATION_REMOTE_DISTANCE_BUFFER_BLOCK_KM = 800;
+// Instalación residencial completa: costo interno neto por kWp FV instalado.
+const INSTALLATION_LABOR_CLP_PER_KWP = 140000;
+// Tarifa diaria conservada exclusivamente para valorar traslados intermedios.
 const INSTALLATION_TECH_CREW_LABOR_CLP_PER_DAY = 140000;
 const INSTALLATION_REMOTE_LODGING_CLP_PER_DAY = 70000;
 const INSTALLATION_LOCAL_LOGISTICS_CLP_PER_DAY = 20000;
@@ -1061,6 +1064,8 @@ const getInstallationProjectLogistics = (communeConfig, panelCount = 0) => {
   );
   const logisticsMode = getProjectLogisticsMode(safeCommune);
   const projectWorkDays = getInstallationWorkDaysFromPanels(panelCount);
+  const installedKwp = Math.max(Math.ceil(Number(panelCount) || 0), 0) * PANEL_POWER_KW;
+  const laborTotal = Math.round(installedKwp * INSTALLATION_LABOR_CLP_PER_KWP);
 
   if (logisticsMode.isRemoteProject) {
     const travelDays = logisticsMode.isLongDistanceRemote
@@ -1075,7 +1080,6 @@ const getInstallationProjectLogistics = (communeConfig, panelCount = 0) => {
     const localLogistics =
       projectCalendarDays * INSTALLATION_LOCAL_LOGISTICS_CLP_PER_DAY;
     const laborDays = projectCalendarDays;
-    const laborTotal = laborDays * INSTALLATION_TECH_CREW_LABOR_CLP_PER_DAY;
 
     return {
       ...travelMetrics,
@@ -1103,7 +1107,6 @@ const getInstallationProjectLogistics = (communeConfig, panelCount = 0) => {
 
   const projectCalendarDays = projectWorkDays;
   const laborDays = projectCalendarDays;
-  const laborTotal = laborDays * INSTALLATION_TECH_CREW_LABOR_CLP_PER_DAY;
   const travelTimeLaborNet = logisticsMode.isIntermediateProject
     ? getTravelTimeLaborCost({
         oneWayMinutes: logisticsMode.oneWayMinutes,
@@ -6234,7 +6237,8 @@ export default function SakiaraLandingPage() {
     );
     const solisBatteryPackNet = safeSolisBatteryModules * solisBatteryUnitNet;
     const signageNet = 100000;
-    const laborGrossMargin = 0.3;
+    // Mano de obra residencial a costo: sin margen comercial adicional.
+    const laborGrossMargin = 0;
 
     const enteredMonthlyBill = Number(monthlyBillInput || 0);
     const enteredMonthlyConsumptionKWh = Number(billConsumptionInput || 0);
@@ -6613,6 +6617,9 @@ export default function SakiaraLandingPage() {
         huaweiInverterNet,
         solisInverterNet,
         laborNet,
+        laborCostNet: installationLogisticsMetrics.laborTotal,
+        laborCostPerKwp: INSTALLATION_LABOR_CLP_PER_KWP,
+        laborGrossMargin,
         laborDays: installationLogisticsMetrics.laborDays,
         projectWorkDays: installationLogisticsMetrics.projectWorkDays,
         travelDays: installationLogisticsMetrics.travelDays,
